@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tracker de alimentos y macros</title>
+    <style>
+        :root {
+            --olive: #4F6F52;
+            --cream: #F5EFE6;
+            --dark: #2C2C2C;
+            --gold: #D4AF37;
+            --panel: #fff;
+            --panel2: #fbf8f2;
+            --line: rgba(44, 44, 44, .18);
+            --text: var(--dark);
+            --muted: rgba(44, 44, 44, .70);
+            --shadow: 0 10px 24px rgba(44, 44, 44, .10);
+            --base-fz: .92em;
+            --mini-fz: .86em;
+            --dropdown-scale: .92;
+            --head-fz: 1.08em;
+            --kv-gap: 10px;
+            --kv-width: 130px;
+        }
+
+        html {
+            font-size: 16px
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial;
+            background:
+                radial-gradient(900px 480px at 15% 0%, rgba(79, 111, 82, .20) 0%, transparent 55%),
+                radial-gradient(900px 480px at 85% 0%, rgba(212, 175, 55, .12) 0%, transparent 55%),
+                var(--cream);
+            color: var(--text);
+            font-size: var(--base-fz);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 16px
+        }
+
+        h2 {
+            margin: 14px 0 8px;
+            font-size: var(--head-fz)
+        }
+
+        .top {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            align-items: stretch;
+            flex-wrap: wrap
+        }
+
+        .card {
+            background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 16px;
+            min-width: 280px;
+            flex: 1 1 360px;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            margin: 0 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800
+        }
+
+        .foodicon {
+            font-size: 1.1em;
+            margin-right: 6px
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--kv-gap);
+            align-items: start
+        }
+
+        .kv {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px;
+            background: rgba(79, 111, 82, .04);
+            font-size: var(--mini-fz);
+            width: var(--kv-width);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+        }
+
+        .kv input,
+        .kv select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(44, 44, 44, .14);
+            background: #fff;
+            color: var(--text);
+            outline: none;
+            font-size: .98em;
+            box-sizing: border-box;
+            min-height: 36px;
+        }
+
+        .kv input:focus,
+        .kv select:focus {
+            border-color: rgba(212, 175, 55, .95);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, .10);
+        }
+
+        .kv label {
+            color: var(--muted);
+            font-size: .86em;
+            margin: 0;
+            line-height: 1.05;
+            text-align: center;
+            font-weight: 700;
+            padding: 0 4px;
+            width: 100%;
+            box-sizing: border-box
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .small {
+            font-size: .95em
+        }
+
+        /* Dashboard resumen */
+        .summary-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            border-radius: 14px;
+            min-width: 160px;
+            background: linear-gradient(180deg, #fff 0%, rgba(212, 175, 55, .08) 100%);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .summary-box .value {
+            font-size: 26px;
+            font-weight: 900;
+            margin-bottom: 4px;
+            color: var(--dark)
+        }
+
+        .summary-box label {
+            font-size: .9em;
+            color: var(--muted);
+            margin: 0;
+            text-align: center
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #fff;
+            font-size: .97em;
+        }
+
+        th,
+        td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--line);
+            font-size: inherit
+        }
+
+        th {
+            text-align: left;
+            color: rgba(44, 44, 44, .75);
+            background: rgba(79, 111, 82, .06);
+            font-weight: 800;
+            font-size: .88em;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        table tbody tr:hover {
+            background: rgba(79, 111, 82, .05)
+        }
+
+        tr:last-child td {
+            border-bottom: none
+        }
+
+        .right {
+            text-align: right
+        }
+
+        .totals td {
+            font-weight: 900;
+            background: rgba(212, 175, 55, .06)
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            margin: 0 0 6px;
+            flex-wrap: wrap;
+        }
+
+        .actions h2 {
+            margin: 0;
+        }
+
+        .food-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        button {
+            border: none;
+            background: linear-gradient(180deg, #fff 0%, rgba(212, 175, 55, .08) 100%);
+            color: var(--dark);
+            padding: 8px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 1.02em;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .15s, transform .06s;
+        }
+
+        button:active {
+            transform: translateY(1px)
+        }
+
+        button:focus {
+            outline: 2px solid rgba(212, 175, 55, .22)
+        }
+
+        /* CTA principal */
+        .btn-add {
+            font-size: 1.12em;
+            min-width: 36px;
+            height: 36px;
+            width: 36px;
+            padding: 0;
+            background: var(--gold);
+            color: #fff;
+            font-weight: 900;
+            border: 1px solid rgba(212, 175, 55, .35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-add:hover {
+            background: #b8962e
+        }
+
+        .btn-del {
+            background: transparent;
+            color: #a00;
+            border: none;
+            font-size: 1.05em;
+            padding: 0 6px;
+            height: 28px;
+            width: 28px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-del:hover {
+            background: rgba(212, 175, 55, .08);
+            color: #d00
+        }
+
+        select.foodSelect {
+            font-size: 95%;
+            transform: scale(var(--dropdown-scale));
+            min-width: 110px;
+            width: 180px;
+            max-width: 240px;
+            padding-left: 10px;
+            padding-right: 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(212, 175, 55, .22);
+            background: #fff;
+            min-height: 36px;
+        }
+
+        .status {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: .95em
+        }
+
+        .warn {
+            color: #8a6b1e
+        }
+
+        .meals {
+            margin-top: 12px;
+            display: grid;
+            gap: 12px
+        }
+
+        @media(min-width:880px) {
+            .meals {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        /* Identidad visual para cards de comida */
+        .card[data-meal] {
+            position: relative
+        }
+
+        .card[data-meal]::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--olive);
+            border-radius: 14px 0 0 14px;
+            opacity: .22;
+        }
+
+        /* Inputs de gramos dentro de la tabla */
+        .mealBody input[type="number"] {
+            width: 82px;
+            max-width: 100%;
+            border-radius: 8px;
+            border: 1px solid rgba(44, 44, 44, .20);
+            padding: 6px 8px;
+            font-size: 98%;
+            min-height: 34px;
+        }
+
+        .mealBody input[type="number"]:focus {
+            border-color: rgba(212, 175, 55, .95);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, .10);
+            outline: none;
+        }
+
+        /* Mobile UX */
+        @media (max-width:600px) {
+            .top {
+                flex-direction: column
+            }
+
+            .kv {
+                width: 100%
+            }
+
+            .grid2 {
+                grid-template-columns: 1fr
+            }
+
+            select.foodSelect {
+                width: 100%;
+                transform: none
+            }
+
+            .summary-box {
+                min-width: 100%
+            }
+
+            table {
+                font-size: .92em
+            }
+
+            th,
+            td {
+                padding: 8px
+            }
+        }
+
+        /* Reduce vertical spacing between kv rows when stacked */
+        .card .grid2+.grid2 {
+            margin-top: 8px
+        }
+
+        /* Configuración corporal más compacta */
+        .card:nth-child(1) .grid2 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .card:nth-child(1) .kv {
+            width: 100%;
+            gap: 4px;
+        }
+
+        .card:nth-child(1) .kv label {
+            font-size: .8em;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="top">
+            <!-- Valores -->
+            <section class="card" aria-label="Valores">
+                <h2>⚙️ Configuración corporal</h2>
+
+                <div class="grid2">
+                    <div class="kv">
+                        <input id="peso" type="number" value="75" step="0.1" />
+                        <label for="peso">Peso (kg)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="altura" type="number" value="175" step="1" />
+                        <label for="altura">Altura (cm)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="edad" type="number" value="30" step="1" />
+                        <label for="edad">Edad</label>
+                    </div>
+                    <div class="kv">
+                        <select id="sexo">
+                            <option value="male">Hombre</option>
+                            <option value="female">Mujer</option>
+                        </select>
+                        <label for="sexo">Sexo</label>
+                    </div>
+                </div>
+
+                <div class="grid2" style="margin-top:8px;">
+                    <div class="kv">
+                        <input id="tdee" type="number" value="2400" step="1" />
+                        <label for="tdee">TDEE (kcal)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="bmr" type="number" value="0" step="1" readonly />
+                        <label for="bmr">BMR (kcal) (auto)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="deficit" type="number" value="300" step="1" />
+                        <label for="deficit">Déficit (kcal)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="objetivoKcal" type="number" value="0" step="1" readonly />
+                        <label for="objetivoKcal">Objetivo kcal (auto)</label>
+                    </div>
+                </div>
+
+                <p class="muted small" style="margin:10px 0 0">
+                    *BMR (Mifflin-St Jeor). Objetivo = TDEE - Déficit.
+                </p>
+            </section>
+
+            <!-- Resumen diario -->
+            <section class="card" aria-label="Resumen diario">
+                <h2>📊 Resumen diario</h2>
+
+                <div class="row">
+                    <div class="kv">
+                        <input id="idealProt" type="number" value="160" step="1" />
+                        <label for="idealProt">Ideal Proteínas (g)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="idealCarb" type="number" value="220" step="1" />
+                        <label for="idealCarb">Ideal Carbohidratos (g)</label>
+                    </div>
+                    <div class="kv">
+                        <input id="idealFat" type="number" value="70" step="1" />
+                        <label for="idealFat">Ideal Grasas (g)</label>
+                    </div>
+                </div>
+
+                <div style="height:10px"></div>
+
+                <table aria-label="Tabla resumen diario">
+                    <thead>
+                        <tr>
+                            <th>Macro</th>
+                            <th class="right">Gramos</th>
+                            <th class="right">% consumidos</th>
+                            <th class="right">% ideal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Proteínas</td>
+                            <td class="right" id="sumProtG">0</td>
+                            <td class="right" id="sumProtPct">0%</td>
+                            <td class="right" id="idealProtPct">0%</td>
+                        </tr>
+                        <tr>
+                            <td>Carbs</td>
+                            <td class="right" id="sumCarbG">0</td>
+                            <td class="right" id="sumCarbPct">0%</td>
+                            <td class="right" id="idealCarbPct">0%</td>
+                        </tr>
+                        <tr>
+                            <td>Grasas</td>
+                            <td class="right" id="sumFatG">0</td>
+                            <td class="right" id="sumFatPct">0%</td>
+                            <td class="right" id="idealFatPct">0%</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="height:10px"></div>
+
+                <div class="row">
+                    <div class="summary-box">
+                        <div class="value" id="sumKcal">0</div>
+                        <label>Total kcal consumidas</label>
+                    </div>
+                    <div class="summary-box">
+                        <div class="value" id="objKcalLabel">0</div>
+                        <label>Objetivo kcal</label>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="meals">
+            <!-- Desayuno -->
+            <section class="card" data-meal="desayuno">
+                <div class="actions">
+                    <h2><span class="foodicon">☕️</span>Desayuno</h2>
+                    <div class="food-controls">
+                        <select class="foodSelect"></select>
+                        <button type="button" class="btn-add" title="Añadir alimento">+</button>
+                    </div>
+                </div>
+                <div class="status foodsStatus">Cargando alimentos (local)...</div>
+
+                <table style="margin-top:10px">
+                    <thead>
+                        <tr>
+                            <th style="width:28%"></th>
+                            <th class="right">Cal (kcal)</th>
+                            <th class="right">Grasas (g)</th>
+                            <th class="right">Carbs (g)</th>
+                            <th class="right">Prot (g)</th>
+                            <th class="right">Gr</th>
+                        </tr>
+                    </thead>
+                    <tbody class="mealBody"></tbody>
+                    <tbody class="totals">
+                        <tr>
+                            <td>Totales</td>
+                            <td class="right totalKcal">0</td>
+                            <td class="right totalFat">0</td>
+                            <td class="right totalCarb">0</td>
+                            <td class="right totalProt">0</td>
+                            <td class="right totalGr">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="muted small" style="margin:8px 0 0">Nota: valores "por 100g".</p>
+            </section>
+
+            <!-- Comida -->
+            <section class="card" data-meal="comida">
+                <div class="actions">
+                    <h2><span class="foodicon">🍽️</span>Comida</h2>
+                    <div class="food-controls">
+                        <select class="foodSelect"></select>
+                        <button type="button" class="btn-add" title="Añadir alimento">+</button>
+                    </div>
+                </div>
+                <div class="status foodsStatus">Cargando alimentos (local)...</div>
+
+                <table style="margin-top:10px">
+                    <thead>
+                        <tr>
+                            <th style="width:28%"></th>
+                            <th class="right">Cal (kcal)</th>
+                            <th class="right">Grasas (g)</th>
+                            <th class="right">Carbs (g)</th>
+                            <th class="right">Prot (g)</th>
+                            <th class="right">Gr</th>
+                        </tr>
+                    </thead>
+                    <tbody class="mealBody"></tbody>
+                    <tbody class="totals">
+                        <tr>
+                            <td>Totales</td>
+                            <td class="right totalKcal">0</td>
+                            <td class="right totalFat">0</td>
+                            <td class="right totalCarb">0</td>
+                            <td class="right totalProt">0</td>
+                            <td class="right totalGr">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="muted small" style="margin:8px 0 0">Nota: valores "por 100g".</p>
+            </section>
+
+            <!-- Merienda -->
+            <section class="card" data-meal="merienda">
+                <div class="actions">
+                    <h2><span class="foodicon">🍪</span>Merienda</h2>
+                    <div class="food-controls">
+                        <select class="foodSelect"></select>
+                        <button type="button" class="btn-add" title="Añadir alimento">+</button>
+                    </div>
+                </div>
+                <div class="status foodsStatus">Cargando alimentos (local)...</div>
+
+                <table style="margin-top:10px">
+                    <thead>
+                        <tr>
+                            <th style="width:28%"></th>
+                            <th class="right">Cal (kcal)</th>
+                            <th class="right">Grasas (g)</th>
+                            <th class="right">Carbs (g)</th>
+                            <th class="right">Prot (g)</th>
+                            <th class="right">Gr</th>
+                        </tr>
+                    </thead>
+                    <tbody class="mealBody"></tbody>
+                    <tbody class="totals">
+                        <tr>
+                            <td>Totales</td>
+                            <td class="right totalKcal">0</td>
+                            <td class="right totalFat">0</td>
+                            <td class="right totalCarb">0</td>
+                            <td class="right totalProt">0</td>
+                            <td class="right totalGr">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="muted small" style="margin:8px 0 0">Nota: valores "por 100g".</p>
+            </section>
+
+            <!-- Cena -->
+            <section class="card" data-meal="cena">
+                <div class="actions">
+                    <h2><span class="foodicon">🌙</span>Cena</h2>
+                    <div class="food-controls">
+                        <select class="foodSelect"></select>
+                        <button type="button" class="btn-add" title="Añadir alimento">+</button>
+                    </div>
+                </div>
+                <div class="status foodsStatus">Cargando alimentos (local)...</div>
+
+                <table style="margin-top:10px">
+                    <thead>
+                        <tr>
+                            <th style="width:28%"></th>
+                            <th class="right">Cal (kcal)</th>
+                            <th class="right">Grasas (g)</th>
+                            <th class="right">Carbs (g)</th>
+                            <th class="right">Prot (g)</th>
+                            <th class="right">Gr</th>
+                        </tr>
+                    </thead>
+                    <tbody class="mealBody"></tbody>
+                    <tbody class="totals">
+                        <tr>
+                            <td>Totales</td>
+                            <td class="right totalKcal">0</td>
+                            <td class="right totalFat">0</td>
+                            <td class="right totalCarb">0</td>
+                            <td class="right totalProt">0</td>
+                            <td class="right totalGr">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="muted small" style="margin:8px 0 0">Nota: valores "por 100g".</p>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const FOODS_API_URL = "alimentos.json";
+        let FOODS = [];
+        function round1(n) { return Math.round((n + Number.EPSILON) * 10) / 10; }
+        function round0(n) { return Math.round(n); }
+        function slugId(name) {
+            return name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-áéíóúüñ]/gi, "").slice(0, 60)
+                || ("food-" + Math.random().toString(16).slice(2));
+        }
+
+        const MEALS = ["desayuno", "comida", "merienda", "cena"];
+        const mealState = {}; MEALS.forEach(m => mealState[m] = []);
+
+        function mifflinBMR({ sex, weightKg, heightCm, age }) {
+            const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
+            return sex === "female" ? base - 161 : base + 5;
+        }
+
+        function computeRowMacros(food, grams) {
+            const factor = grams / 100;
+            return { kcal: food.per.kcal * factor, fat: food.per.fat * factor, carb: food.per.carb * factor, prot: food.per.prot * factor };
+        }
+
+        function renderFoodsInMeals() {
+            const mealSections = document.querySelectorAll(".card[data-meal]");
+            mealSections.forEach(sec => {
+                const meal = sec.getAttribute("data-meal");
+                const foodSel = sec.querySelector(".foodSelect");
+                const mealBody = sec.querySelector(".mealBody");
+                const status = sec.querySelector(".foodsStatus");
+
+                foodSel.innerHTML = "";
+                FOODS.forEach(f => {
+                    const opt = document.createElement("option");
+                    opt.value = f.id; opt.textContent = f.name;
+                    foodSel.appendChild(opt);
+                });
+
+                mealBody.innerHTML = "";
+                mealState[meal].forEach((row, idx) => {
+                    const food = FOODS.find(f => f.id === row.foodId);
+                    if (!food) return;
+                    const m = computeRowMacros(food, row.grams);
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+            <td>${food.name}</td>
+            <td class="right">${round0(m.kcal)}</td>
+            <td class="right">${round1(m.fat)}</td>
+            <td class="right">${round1(m.carb)}</td>
+            <td class="right">${round1(m.prot)}</td>
+            <td class="right"></td>
+          `;
+                    const grTd = tr.children[5];
+                    const grInput = document.createElement("input");
+                    grInput.type = "number"; grInput.min = "0"; grInput.step = "1"; grInput.value = row.grams;
+                    grInput.addEventListener("input", () => {
+                        mealState[meal][idx].grams = Number(grInput.value || 0);
+                        renderFoodsInMeals(); recalcBMRObjective();
+                    });
+                    grTd.appendChild(grInput);
+
+                    const delTd = document.createElement("td");
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button"; delBtn.className = "btn-del"; delBtn.title = "Eliminar"; delBtn.textContent = "❌";
+                    delBtn.addEventListener("click", () => {
+                        mealState[meal].splice(idx, 1);
+                        renderFoodsInMeals(); recalcBMRObjective();
+                    });
+                    delTd.appendChild(delBtn);
+                    tr.appendChild(delTd);
+                    mealBody.appendChild(tr);
+                });
+
+                let tot = { kcal: 0, fat: 0, carb: 0, prot: 0, gr: 0 };
+                mealState[meal].forEach(row => {
+                    const food = FOODS.find(f => f.id === row.foodId);
+                    if (!food) return;
+                    const m = computeRowMacros(food, row.grams);
+                    tot.kcal += m.kcal; tot.fat += m.fat; tot.carb += m.carb; tot.prot += m.prot; tot.gr += row.grams;
+                });
+                sec.querySelector(".totalKcal").textContent = round0(tot.kcal);
+                sec.querySelector(".totalFat").textContent = round1(tot.fat);
+                sec.querySelector(".totalCarb").textContent = round1(tot.carb);
+                sec.querySelector(".totalProt").textContent = round1(tot.prot);
+                sec.querySelector(".totalGr").textContent = round0(tot.gr);
+
+                status.textContent = `Alimentos cargados: ${FOODS.length}`;
+            });
+        }
+
+        function recalcBMRObjective() {
+            const weightKg = Number(document.getElementById("peso").value || 0);
+            const heightCm = Number(document.getElementById("altura").value || 0);
+            const age = Number(document.getElementById("edad").value || 0);
+            const sex = document.getElementById("sexo").value;
+            document.getElementById("bmr").value = round0(mifflinBMR({ sex, weightKg, heightCm, age }));
+
+            const tdee = Number(document.getElementById("tdee").value || 0);
+            const deficit = Number(document.getElementById("deficit").value || 0);
+            const obj = Math.max(0, tdee - deficit);
+            document.getElementById("objetivoKcal").value = round0(obj);
+
+            const totalKcal = Array.from(document.querySelectorAll(".totalKcal"))
+                .reduce((s, el) => s + Number(el.textContent || 0), 0);
+            document.getElementById("sumKcal").textContent = round0(totalKcal);
+            document.getElementById("objKcalLabel").textContent = round0(obj);
+        }
+
+        function recalcAll() { renderFoodsInMeals(); recalcBMRObjective(); }
+
+        function bindInputs() {
+            ["peso", "altura", "edad", "sexo", "tdee", "deficit", "idealProt", "idealCarb", "idealFat"].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener("input", recalcAll);
+                el.addEventListener("change", recalcAll);
+            });
+
+            document.querySelectorAll(".card[data-meal]").forEach(sec => {
+                const meal = sec.getAttribute("data-meal");
+                const addBtn = sec.querySelector(".btn-add");
+                addBtn.addEventListener("click", () => {
+                    const sel = sec.querySelector(".foodSelect");
+                    if (sel && sel.value) mealState[meal].push({ foodId: sel.value, grams: 100 });
+                    renderFoodsInMeals(); recalcBMRObjective();
+                });
+            });
+        }
+
+        function loadFoods() {
+            fetch(FOODS_API_URL)
+                .then(res => res.json())
+                .then(resp => {
+                    FOODS = resp.map(f => ({
+                        id: slugId(f.name),
+                        name: String(f.name),
+                        per: {
+                            kcal: Number(f.kcal || 0),
+                            fat: Number(f.fat || 0),
+                            carb: Number(f.carb || 0),
+                            prot: Number(f.prot || 0),
+                        }
+                    }));
+                    renderFoodsInMeals(); recalcBMRObjective();
+                })
+                .catch(e => {
+                    document.querySelectorAll(".foodsStatus").forEach(el => {
+                        el.textContent = "Error cargando alimentos: " + e.message;
+                    });
+                });
+        }
+
+        bindInputs(); recalcAll(); loadFoods();
+    </script>
+</body>
+
+</html>
